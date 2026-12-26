@@ -32,7 +32,7 @@ class HumanPlayerEpilogueTest {
     private class SpeakingPlayer(role: Role, name: String) : NothingPlayer(role, name) {
         override fun onReceive(event: GameEvent) {}
         override fun watchEpilogue(chronicles: List<ChronicleView>, metadataTotals: List<String>) {}
-        override fun onRevealing(signal: GameOverSignal) { /* records everything as it acts */ }
+        override fun wrapUp(signal: GameOverSignal) { /* records everything as it acts */ }
         override fun feelUrge(context: DiscussionContext, eligibility: UrgeEligibility) =
             SpeakingUrge(this, context, Eagerness.DEFAULT, "", UnimplementedActionMetadata)
         override fun speak(context: DiscussionContext, reportEligibility: ReportEligibility): Claim =

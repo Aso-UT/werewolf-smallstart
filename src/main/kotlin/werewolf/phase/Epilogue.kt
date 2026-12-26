@@ -21,6 +21,7 @@ class Epilogue(
             }
             is GameOverSignal.Aborted -> oracle.revealAllRoles(playerManager)
         }
+        playerManager.allPlayers.forEach { it.wrapUp(signal) }
         showRecap()
     }
 

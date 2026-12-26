@@ -109,7 +109,7 @@ class AiPlayer(
     override fun watchEpilogue(chronicles: List<ChronicleView>, metadataTotals: List<String>) = Unit
 
     // 脱落しても反芻は続けているので、ゲームが終わったここで止め、残りを記録する
-    override fun onRevealing(signal: GameOverSignal) {
+    override fun wrapUp(signal: GameOverSignal) {
         languageModel.stop()
         urgeLanguageModel.stop()
         recordRuminations()

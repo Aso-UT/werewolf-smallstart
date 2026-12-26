@@ -67,5 +67,5 @@ class HumanPlayer(role: Role, override val name: String, private val io: HumanIO
         io.watchEpilogue(chronicles, metadataTotals)
     }
 
-    override fun onRevealing(signal: GameOverSignal) { /* human players record everything as they act */ }
+    override fun wrapUp(signal: GameOverSignal) { /* human players record everything as they act */ }
 }
