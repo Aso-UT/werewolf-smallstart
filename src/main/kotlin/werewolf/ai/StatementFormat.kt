@@ -15,20 +15,20 @@ data class ParsedStatement(val statement: Statement, val intent: String)
 class StatementFormat {
     fun buildInstruction(context: DiscussionContext, reportEligibility: ReportEligibility): String {
         val types = selectableTypes(context, reportEligibility)
-        val typeFormats = kindsOf(types).joinToString("\n") { "・${formatDescription(it, types, reportEligibility)}" }
         // trimIndent()はテンプレート内の複数行にまたがる補間値には対応できないため、行単位で組み立てる
-        return listOf(
-            "【${context.title}】${context.description}",
-            "",
-            "発言の種類を一つ選び、以下のいずれかの形式で発言してください。",
-            typeFormats,
-            "",
-            "発言全体の末尾に[発言の真意（50文字以内）]を付けてください。",
-            "例：${StatementType.Plain.displayName}：昨日の投票について気になる点があります[怪しい人を絞り込むため]",
-            "例：${StatementType.DivinationReport.displayName}：Alice/人狼/昨日の発言が不自然でした[占い師として信頼を得るため]",
-            "",
-            "回答には、上記の説明文自体は含めないでください。",
-        ).joinToString("\n")
+        return listOf("【${context.title}】${context.description}", "")
+            .plus(answerInstruction(types, reportEligibility).lines())
+            .plus(listOf("", "回答には、上記の説明文自体は含めないでください。"))
+            .joinToString("\n")
+    }
+
+    private fun answerInstruction(types: List<StatementType>, reportEligibility: ReportEligibility): AnswerInstruction {
+        val choices = StatementChoices(reportEligibility, claimableRolesIn(types))
+        return AnswerInstruction(
+            format = listOf("【発言の種類】：【内容】[【発言の真意（50文字以内）】]"),
+            choicesTitle = "選べる発言の種類と、その内容",
+            choices = kindsOf(types).map { choices.choiceOf(it) },
+        )
     }
 
     private fun selectableTypes(context: DiscussionContext, reportEligibility: ReportEligibility): List<StatementType> =
@@ -98,36 +98,6 @@ class StatementFormat {
         val typeLabel = body.substring(0, labelSeparatorIdx).trim()
         val content = body.substring(labelSeparatorIdx + 1).trim()
         return typeLabel to content
-    }
-
-    private fun formatDescription(kind: StatementType, types: List<StatementType>, reportEligibility: ReportEligibility): String = when (kind) {
-        StatementType.Plain -> "${kind.displayName}：ゲーム上の発言（50文字以内）"
-        StatementType.DivinationReport -> divinationReportFormat(reportEligibility)
-        StatementType.MediumReport -> mediumReportFormat(reportEligibility)
-        is StatementType.RoleClaim ->
-            "${kind.displayName}：申告する役職名（${claimableRolesIn(types).joinToString("か") { it.displayName }}）/補足コメント（省略可）"
-    }
-
-    private fun divinationReportFormat(reportEligibility: ReportEligibility): String = when (reportEligibility) {
-        is ReportEligibility.Honest -> {
-            val reportable = reportEligibility.divinations.entries.joinToString("、") { "${it.key.name}は${it.value.displayName}" }
-            "${StatementType.DivinationReport.displayName}：対象のプレイヤー名/実際の占い結果/補足コメント（省略可）。報告できる対象と結果：$reportable"
-        }
-        is ReportEligibility.CanLie ->
-            "${StatementType.DivinationReport.displayName}：対象のプレイヤー名/結果（${
-                DivineResult.entries.joinToString("か") { it.displayName }
-            }）/補足コメント（省略可）"
-    }
-
-    private fun mediumReportFormat(reportEligibility: ReportEligibility): String = when (reportEligibility) {
-        is ReportEligibility.Honest -> {
-            val reportable = reportEligibility.mediums.entries.joinToString("、") { "${it.key.name}は${it.value.displayName}" }
-            "${StatementType.MediumReport.displayName}：対象のプレイヤー名/実際の霊媒結果/補足コメント（省略可）。報告できる対象と結果：$reportable"
-        }
-        is ReportEligibility.CanLie ->
-            "${StatementType.MediumReport.displayName}：対象のプレイヤー名/結果（${
-                MediumResult.entries.joinToString("か") { it.displayName }
-            }）/補足コメント（省略可）"
     }
 
     private fun extractReportParts(content: String): Triple<String, String, String> {
