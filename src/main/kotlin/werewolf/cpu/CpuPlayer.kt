@@ -14,5 +14,5 @@ abstract class CpuPlayer(role: Role) : Player(role) {
     override fun feelUrge(context: DiscussionContext, eligibility: UrgeEligibility) =
         SpeakingUrge(this, context, Eagerness.DEFAULT, "", UnimplementedActionMetadata)
     override fun watchEpilogue(chronicles: List<ChronicleView>, metadataTotals: List<String>) = Unit
-    override fun onRevealing(signal: GameOverSignal) { /* CPU players record everything as they act */ }
+    override fun wrapUp(signal: GameOverSignal) { /* CPU players record everything as they act */ }
 }

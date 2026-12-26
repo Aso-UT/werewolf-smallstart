@@ -14,6 +14,15 @@ class EpilogueTest {
         override fun choose(context: SelectionContext): Choice = FallbackChoice(this, context)
     }
 
+    // 後始末のときに、まだ記録していなかった行動を記録する
+    private class WrappingUpPlayer(role: Role, name: String) : WatchingPlayer(role, name) {
+        var wrapUpCount = 0
+        override fun wrapUp(signal: GameOverSignal) {
+            wrapUpCount++
+            memorize(FallbackChoice(this, SelectionContext.Vote(this, listOf(this, NothingPlayer(Role.VILLAGER, "Other")))))
+        }
+    }
+
     private open class WatchingPlayer(role: Role, name: String) : ReceivingPlayer(role, name) {
         var gameOver: GameEvent.GameOver? = null
         var gameResult: GameEvent.GameResult? = null
@@ -129,5 +138,37 @@ class EpilogueTest {
         Epilogue(setup.playerManager, setup.oracle, signal).perform()
 
         assertTrue(chooser.watchedEvents.any { it is ChronicleView.Action })
+    }
+
+    @Test
+    fun `every player wraps up once`() {
+        val wolf = WrappingUpPlayer(Role.WEREWOLF, "Wolf")
+        val villager = WrappingUpPlayer(Role.VILLAGER, "Villager")
+        val setup = TestLodge(wolf to Role.WEREWOLF, villager to Role.VILLAGER).create()
+
+        Epilogue(setup.playerManager, setup.oracle, fakeCitizenWinSignal()).perform()
+
+        assertEquals(1, wolf.wrapUpCount)
+        assertEquals(1, villager.wrapUpCount)
+    }
+
+    @Test
+    fun `what players record when wrapping up appears in epilogue chronicles`() {
+        val player = WrappingUpPlayer(Role.VILLAGER, "Player")
+        val setup = TestLodge(player to Role.VILLAGER).create()
+
+        Epilogue(setup.playerManager, setup.oracle, fakeCitizenWinSignal()).perform()
+
+        assertTrue(player.watchedEvents.any { it is ChronicleView.Action })
+    }
+
+    @Test
+    fun `players wrap up even when game is aborted`() {
+        val player = WrappingUpPlayer(Role.VILLAGER, "Player")
+        val setup = TestLodge(player to Role.VILLAGER).create()
+
+        Epilogue(setup.playerManager, setup.oracle, fakeAbortedSignal()).perform()
+
+        assertTrue(player.watchedEvents.any { it is ChronicleView.Action })
     }
 }

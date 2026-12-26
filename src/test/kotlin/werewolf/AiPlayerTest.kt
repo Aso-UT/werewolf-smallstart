@@ -152,6 +152,7 @@ class AiPlayerTest {
 
         villager.selectTarget(SelectionContext.Vote(villager, listOf(villager, wolf)))
         villager.selectTarget(SelectionContext.Vote(villager, listOf(villager, wolf)))
+        villager.wrapUp(fakeCitizenWinSignal())
 
         assertEquals(2, villager.reveal(fakeCitizenWinSignal()).count { it is Rumination })
         assertTrue(lm.histories[1].none { it.contains("反芻") })
@@ -163,6 +164,7 @@ class AiPlayerTest {
         val villager = AiPlayer(Role.VILLAGER, "Villager", lm, lm, testInstruction())
         val sentAt = Moment.now()
         lm.pendingRuminations.add(RuminationRecord(sentAt, FakeActionMetadata()))
+        villager.wrapUp(fakeCitizenWinSignal())
 
         val rumination = villager.reveal(fakeCitizenWinSignal()).filterIsInstance<Rumination>().single()
 
@@ -170,29 +172,17 @@ class AiPlayerTest {
     }
 
     @Test
-    fun `reveal stops both models and records the remaining ruminations`() {
+    fun `wrapUp stops both models and records the remaining ruminations`() {
         val lm = FakeLanguageModel()
         val urgeLm = FakeLanguageModel()
         val villager = AiPlayer(Role.VILLAGER, "Villager", lm, urgeLm, testInstruction())
         urgeLm.pendingRuminations.add(RuminationRecord(Moment.now(), FakeActionMetadata()))
 
-        val memories = villager.reveal(fakeCitizenWinSignal())
+        villager.wrapUp(fakeCitizenWinSignal())
 
         assertEquals(1, lm.stopCount)
         assertEquals(1, urgeLm.stopCount)
-        assertEquals(1, memories.count { it is Rumination })
-    }
-
-    @Test
-    fun `revealing twice does not record ruminations twice`() {
-        val lm = FakeLanguageModel()
-        val villager = AiPlayer(Role.VILLAGER, "Villager", lm, lm, testInstruction())
-        lm.pendingRuminations.add(RuminationRecord(Moment.now(), FakeActionMetadata()))
-
-        villager.reveal(fakeCitizenWinSignal())
-        val memories = villager.reveal(fakeCitizenWinSignal())
-
-        assertEquals(1, memories.count { it is Rumination })
+        assertEquals(1, villager.reveal(fakeCitizenWinSignal()).count { it is Rumination })
     }
 
     @Test
