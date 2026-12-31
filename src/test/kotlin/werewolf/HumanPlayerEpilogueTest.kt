@@ -47,7 +47,7 @@ class HumanPlayerEpilogueTest {
         val setup = TestLodge(human to Role.VILLAGER, speaker to Role.VILLAGER).create()
 
         OpenDiscussion(setup.playerManager, day = 1).conduct()
-        Epilogue(setup.playerManager, setup.oracle, fakeCitizenWinSignal()).perform()
+        Epilogue(setup.playerManager, setup.oracle, fakeCitizenWinSignal(), {}).perform()
 
         assertTrue(io.capturedChronicles.any { it is ChronicleView.Action && it.actor == "Speaker" && it.category == "議論" })
         assertFalse(io.capturedChronicles.any { it is ChronicleView.Observation && it.category == "議論" })
@@ -61,7 +61,7 @@ class HumanPlayerEpilogueTest {
         val setup = TestLodge(human to Role.WEREWOLF, wolf to Role.WEREWOLF).create()
 
         Conclave(setup.oracle, setup.playerManager, day = 1).conduct()
-        Epilogue(setup.playerManager, setup.oracle, fakeCitizenWinSignal()).perform()
+        Epilogue(setup.playerManager, setup.oracle, fakeCitizenWinSignal(), {}).perform()
 
         assertTrue(io.capturedChronicles.any { it is ChronicleView.Action && it.actor == "Wolf" && it.category == "密談" })
         assertFalse(io.capturedChronicles.any { it is ChronicleView.Observation && it.category == "密談" })
