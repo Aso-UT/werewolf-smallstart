@@ -67,11 +67,15 @@ class UrgeFormat {
         ).plus(answerInstruction(levels, eligibility).lines()).joinToString("\n")
     }
 
-    private fun answerInstruction(levels: List<Level>, eligibility: UrgeEligibility) = AnswerInstruction(
-        format = listOfNotNull("理由（50文字以内）：段階の数字", counterClaimFormat(levels)),
-        choicesTitle = "選べる段階",
-        choices = levels.map { it.choice(eligibility) },
-    )
+    private fun answerInstruction(levels: List<Level>, eligibility: UrgeEligibility): AnswerInstruction {
+        val choices = levels.map { it.choice(eligibility) }
+        return AnswerInstruction(
+            format = listOfNotNull("理由（50文字以内）：段階の数字", counterClaimFormat(levels)),
+            choicesTitle = "選べる段階",
+            choices = choices.map { it.format },
+            examples = choices.map { it.example },
+        )
+    }
 
     private fun counterClaimFormat(levels: List<Level>): String? =
         if (Level.COUNTER_CLAIM in levels) {
