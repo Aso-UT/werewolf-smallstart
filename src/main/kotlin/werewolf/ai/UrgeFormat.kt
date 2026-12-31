@@ -29,7 +29,7 @@ class UrgeFormat {
         URGENT(Eagerness.URGENT) {
             override fun isSelectable(eligibility: UrgeEligibility) = true
             override fun description(eligibility: UrgeEligibility) =
-                "今すぐ言うべきことがある（自分への疑いへの反論、名指しで問われたことへの返答など）"
+                "自分に向けられた疑いや質問に、まだ答えていない（他の人への質問や、すでに答えたことは含まない）"
             override fun example(eligibility: UrgeEligibility) = "Zackからの質問に答えるため：${eagerness.value}"
         },
         OPINION(Eagerness.OPINION) {
