@@ -6,11 +6,14 @@ import werewolf.game.GameOverSignal
 import werewolf.game.GameRecap
 import werewolf.game.Oracle
 import werewolf.game.PlayerManager
+import werewolf.log.GameLog
+import werewolf.view.EpilogueText
 
 class Epilogue(
     private val playerManager: PlayerManager,
     private val oracle: Oracle,
-    private val signal: GameOverSignal
+    private val signal: GameOverSignal,
+    private val gameLog: GameLog,
 ) {
     fun perform() {
         when (signal) {
@@ -29,6 +32,7 @@ class Epilogue(
         val recap = GameRecap(playerManager, signal)
         val chronicles = recap.chronicles()
         val metadataTotals = recap.metadataTotals()
+        gameLog.save(EpilogueText(chronicles, metadataTotals))
         playerManager.allPlayers.forEach { it.watchEpilogue(chronicles, metadataTotals) }
     }
 }

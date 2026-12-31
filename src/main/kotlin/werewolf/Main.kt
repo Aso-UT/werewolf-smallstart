@@ -14,19 +14,24 @@ import werewolf.lodge.RoleAwareCpuLodge
 import werewolf.lodge.RollerCpuLodge
 import werewolf.lodge.SmallLodge
 import werewolf.lodge.WebHumanConnection
+import werewolf.log.FileGameLog
+import werewolf.log.GitRepository
 import werewolf.phase.Epilogue
 import werewolf.phase.InitialPhase
 import werewolf.phase.Phase
+import java.io.File
+import java.time.LocalDateTime
 
 fun main() {
     val lodge = selectLodge(selectHumanConnection())
     val setup = lodge.create()
     lodge.setup()
+    val gameLog = FileGameLog(File("logs"), LocalDateTime.now(), GitRepository(File(".")).currentVersion())
     try {
         var phase: Phase = InitialPhase(setup.playerManager, setup.oracle)
         while (true) { phase = phase.proceed() }
     } catch (signal: GameOverSignal) {
-        Epilogue(setup.playerManager, setup.oracle, signal).perform()
+        Epilogue(setup.playerManager, setup.oracle, signal, gameLog).perform()
     }
     lodge.teardown()
 }
