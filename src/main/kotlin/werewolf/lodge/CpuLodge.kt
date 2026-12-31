@@ -4,11 +4,11 @@ import werewolf.game.Player
 import werewolf.game.Role
 import werewolf.game.RoleDeck
 
-abstract class CpuLodge(humanConnection: HumanConnection) : Lodge(humanConnection) {
+abstract class CpuLodge(humanConnection: HumanConnection, private val roleWish: RoleWish) : Lodge(humanConnection) {
     protected abstract fun createCpuPlayer(role: Role, name: String): Player
 
     override fun assignments(): List<Pair<Player, Role>> {
-        val deal = DECK.deal()
+        val deal = DECK.deal(roleWish.among(DECK.kinds))
         val cpuPlayers = deal.others.mapIndexed { i, role -> createCpuPlayer(role, "${i + 2}") to role }
         return listOf(createPlayer(deal.human, "1") to deal.human) + cpuPlayers
     }

@@ -16,6 +16,19 @@ class RoleDeckTest {
 
     @Test
     fun `dealing at random keeps the number of players in each role`() {
-        assertSameComposition(deck.deal())
+        assertSameComposition(deck.deal(humanRole = null))
+    }
+
+    @Test
+    fun `human gets the chosen role and the number of players in each role is kept`() {
+        val deal = deck.deal(humanRole = Role.WEREWOLF)
+        assertEquals(Role.WEREWOLF, deal.human)
+        assertSameComposition(deal)
+    }
+
+    @Test
+    fun `kinds lists a role held by several players only once`() {
+        assertEquals(setOf(Role.SEER, Role.VILLAGER, Role.WEREWOLF), deck.kinds.toSet())
+        assertEquals(3, deck.kinds.size)
     }
 }
