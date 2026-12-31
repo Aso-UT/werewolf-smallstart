@@ -25,11 +25,12 @@ class StatementChoices(private val reportEligibility: ReportEligibility, private
     }
 
     // 役職COは一つにまとめて見せるので、例もCOできる役職のうち一つだけ出す
+    // 補足コメントを（）や「。」で続けられると解釈できないので、「/」で区切る例を見せる
     private fun roleClaimChoice(kind: StatementType): AnswerChoice {
         val roleName = claimableRoles.first().displayName
         return AnswerChoice(
-            contentFormat(kind, "申告する役職名（${claimableRoles.joinToString("か") { it.displayName }}）/補足コメント（省略可）"),
-            example(kind, roleName, "${roleName}として信頼を得るため"),
+            contentFormat(kind, "役職名/補足コメント（省略可）。申告できる役職：${claimableRoles.joinToString("、") { it.displayName }}"),
+            example(kind, "$roleName/今後の推理の参考にしてください", "${roleName}として信頼を得るため"),
         )
     }
 

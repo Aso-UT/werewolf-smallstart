@@ -94,7 +94,7 @@ class AiPlayerSpeakTest {
         assertFalse(lm.prompts.first().contains("霊媒結果を報告する"))
         assertContains(
             lm.prompts.first(),
-            "・「役職を開示する」の内容：申告する役職名（占い師）/補足コメント（省略可）",
+            "・「役職を開示する」の内容：役職名/補足コメント（省略可）。申告できる役職：占い師",
         )
     }
 
@@ -117,7 +117,7 @@ class AiPlayerSpeakTest {
 
         assertFalse(lm.prompts.first().contains("発言する："))
         assertFalse(lm.prompts.first().contains("霊媒結果を報告する："))
-        assertContains(lm.prompts.first(), "役職を開示する：占い師[")
+        assertContains(lm.prompts.first(), "役職を開示する：占い師/")
         assertContains(lm.prompts.first(), "占い結果を報告する：Zoe/")
     }
 
@@ -137,7 +137,7 @@ class AiPlayerSpeakTest {
         val lm = FakeLanguageModel("発言する：hello[真意]")
         val medium = AiPlayer(Role.MEDIUM, "Medium", lm, lm, testInstruction("Medium"))
         medium.discuss(openContext(listOf(medium)), SpeakingRight.Uncontested(medium))
-        assertContains(lm.prompts.first(), "役職を開示する：霊能者[")
+        assertContains(lm.prompts.first(), "役職を開示する：霊能者/")
         assertFalse(lm.prompts.first().contains("役職を開示する：占い師"))
     }
 
