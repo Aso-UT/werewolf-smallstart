@@ -7,6 +7,7 @@ import werewolf.human.HumanIO
 import werewolf.view.Atmosphere
 import werewolf.view.ChoiceView
 import werewolf.view.EpilogueMood
+import werewolf.view.EpilogueText
 import werewolf.view.GameNoteView
 import werewolf.view.SelectionMood
 
@@ -75,15 +76,6 @@ class ConsoleHumanIO : HumanIO {
     }
 
     override fun watchEpilogue(chronicles: List<ChronicleView>, metadataTotals: List<String>) {
-        sendMessage("ゲーム振り返り", chronicles.joinToString("\n") { it.formatForConsole() })
-        sendMessage("行動の付随情報の集計", metadataTotals.joinToString("\n"))
-    }
-}
-
-private fun ChronicleView.formatForConsole(): String = when (this) {
-    is ChronicleView.Observation -> "[$recipient] [$category] $content"
-    is ChronicleView.Action -> {
-        val line = "[$actor] [$category] $content"
-        if (intent.isNotEmpty()) "$line\n  [$intent]" else line
+        println(EpilogueText(chronicles, metadataTotals).format())
     }
 }

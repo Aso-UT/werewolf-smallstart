@@ -2,6 +2,7 @@ package werewolf
 
 import werewolf.game.*
 import werewolf.phase.*
+import werewolf.view.EpilogueText
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -48,7 +49,7 @@ class EpilogueTest {
         val villager = WatchingPlayer(Role.VILLAGER, "Villager")
         val setup = TestLodge(villager to Role.VILLAGER).create()
 
-        Epilogue(setup.playerManager, setup.oracle, fakeCitizenWinSignal()).perform()
+        Epilogue(setup.playerManager, setup.oracle, fakeCitizenWinSignal(), {}).perform()
 
         assertEquals(Side.CITIZEN, villager.gameOver?.winnerSide)
     }
@@ -59,7 +60,7 @@ class EpilogueTest {
         val villager = WatchingPlayer(Role.VILLAGER, "Villager")
         val setup = TestLodge(wolf to Role.WEREWOLF, villager to Role.VILLAGER).create()
 
-        Epilogue(setup.playerManager, setup.oracle, fakeCitizenWinSignal()).perform()
+        Epilogue(setup.playerManager, setup.oracle, fakeCitizenWinSignal(), {}).perform()
 
         assertEquals(false, wolf.gameResult?.isWinner)
         assertEquals(true, villager.gameResult?.isWinner)
@@ -73,7 +74,7 @@ class EpilogueTest {
         val villager = WatchingPlayer(Role.VILLAGER, "Villager")
         val setup = TestLodge(wolf to Role.WEREWOLF, villager to Role.VILLAGER).create()
 
-        Epilogue(setup.playerManager, setup.oracle, fakeCitizenWinSignal()).perform()
+        Epilogue(setup.playerManager, setup.oracle, fakeCitizenWinSignal(), {}).perform()
 
         assertTrue(wolf.watchedEvents.isNotEmpty())
         assertTrue(villager.watchedEvents.isNotEmpty())
@@ -84,7 +85,7 @@ class EpilogueTest {
         val villager = WatchingPlayer(Role.VILLAGER, "Villager")
         val setup = TestLodge(villager to Role.VILLAGER).create()
 
-        Epilogue(setup.playerManager, setup.oracle, fakeAbortedSignal()).perform()
+        Epilogue(setup.playerManager, setup.oracle, fakeAbortedSignal(), {}).perform()
 
         assertNull(villager.gameOver)
         assertNull(villager.gameResult)
@@ -96,7 +97,7 @@ class EpilogueTest {
         val villager = WatchingPlayer(Role.VILLAGER, "Villager")
         val setup = TestLodge(wolf to Role.WEREWOLF, villager to Role.VILLAGER).create()
 
-        Epilogue(setup.playerManager, setup.oracle, fakeCitizenWinSignal()).perform()
+        Epilogue(setup.playerManager, setup.oracle, fakeCitizenWinSignal(), {}).perform()
 
         val expected = mapOf<Player, Role>(wolf to Role.WEREWOLF, villager to Role.VILLAGER)
         assertEquals(expected, wolf.received.filterIsInstance<GameEvent.RolesRevealed>().single().roles)
@@ -108,7 +109,7 @@ class EpilogueTest {
         val villager = WatchingPlayer(Role.VILLAGER, "Villager")
         val setup = TestLodge(villager to Role.VILLAGER).create()
 
-        Epilogue(setup.playerManager, setup.oracle, fakeCitizenWinSignal()).perform()
+        Epilogue(setup.playerManager, setup.oracle, fakeCitizenWinSignal(), {}).perform()
 
         assertEquals(
             listOf(GameEvent.GameOver::class, GameEvent.RolesRevealed::class, GameEvent.GameResult::class),
@@ -121,7 +122,7 @@ class EpilogueTest {
         val villager = WatchingPlayer(Role.VILLAGER, "Villager")
         val setup = TestLodge(villager to Role.VILLAGER).create()
 
-        Epilogue(setup.playerManager, setup.oracle, fakeAbortedSignal()).perform()
+        Epilogue(setup.playerManager, setup.oracle, fakeAbortedSignal(), {}).perform()
 
         assertEquals(mapOf<Player, Role>(villager to Role.VILLAGER), villager.received.filterIsInstance<GameEvent.RolesRevealed>().single().roles)
     }
@@ -135,7 +136,7 @@ class EpilogueTest {
 
         chooser.selectTarget(SelectionContext.Vote(chooser, setup.playerManager.players))
 
-        Epilogue(setup.playerManager, setup.oracle, signal).perform()
+        Epilogue(setup.playerManager, setup.oracle, signal, {}).perform()
 
         assertTrue(chooser.watchedEvents.any { it is ChronicleView.Action })
     }
@@ -146,7 +147,7 @@ class EpilogueTest {
         val villager = WrappingUpPlayer(Role.VILLAGER, "Villager")
         val setup = TestLodge(wolf to Role.WEREWOLF, villager to Role.VILLAGER).create()
 
-        Epilogue(setup.playerManager, setup.oracle, fakeCitizenWinSignal()).perform()
+        Epilogue(setup.playerManager, setup.oracle, fakeCitizenWinSignal(), {}).perform()
 
         assertEquals(1, wolf.wrapUpCount)
         assertEquals(1, villager.wrapUpCount)
@@ -157,7 +158,7 @@ class EpilogueTest {
         val player = WrappingUpPlayer(Role.VILLAGER, "Player")
         val setup = TestLodge(player to Role.VILLAGER).create()
 
-        Epilogue(setup.playerManager, setup.oracle, fakeCitizenWinSignal()).perform()
+        Epilogue(setup.playerManager, setup.oracle, fakeCitizenWinSignal(), {}).perform()
 
         assertTrue(player.watchedEvents.any { it is ChronicleView.Action })
     }
@@ -167,8 +168,19 @@ class EpilogueTest {
         val player = WrappingUpPlayer(Role.VILLAGER, "Player")
         val setup = TestLodge(player to Role.VILLAGER).create()
 
-        Epilogue(setup.playerManager, setup.oracle, fakeAbortedSignal()).perform()
+        Epilogue(setup.playerManager, setup.oracle, fakeAbortedSignal(), {}).perform()
 
         assertTrue(player.watchedEvents.any { it is ChronicleView.Action })
+    }
+
+    @Test
+    fun `epilogue is saved to the log even when game is aborted`() {
+        val villager = WatchingPlayer(Role.VILLAGER, "Villager")
+        val setup = TestLodge(villager to Role.VILLAGER).create()
+        val saved = mutableListOf<EpilogueText>()
+
+        Epilogue(setup.playerManager, setup.oracle, fakeAbortedSignal(), saved::add).perform()
+
+        assertEquals(EpilogueText(villager.watchedEvents, GameRecap(setup.playerManager, fakeAbortedSignal()).metadataTotals()).format(), saved.single().format())
     }
 }

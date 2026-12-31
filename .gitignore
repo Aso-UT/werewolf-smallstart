@@ -56,3 +56,6 @@ frontend/svelte/dist/
 
 ### Scratch ###
 .scratch/
+
+### Game logs ###
+logs/
