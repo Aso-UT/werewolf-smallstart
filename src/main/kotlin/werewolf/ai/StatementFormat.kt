@@ -25,7 +25,7 @@ class StatementFormat {
     private fun answerInstruction(types: List<StatementType>, reportEligibility: ReportEligibility): AnswerInstruction {
         val choices = StatementChoices(reportEligibility, claimableRolesIn(types))
         return AnswerInstruction(
-            format = listOf("【発言の種類】：【内容】[【発言の真意（50文字以内）】]"),
+            format = listOf("発言の種類：内容[発言の真意（50文字以内）]"),
             choicesTitle = "選べる発言の種類と、その内容",
             choices = kindsOf(types).map { choices.choiceOf(it) },
         )

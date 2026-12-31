@@ -68,14 +68,14 @@ class UrgeFormat {
     }
 
     private fun answerInstruction(levels: List<Level>, eligibility: UrgeEligibility) = AnswerInstruction(
-        format = listOfNotNull("【理由（50文字以内）】：【段階の数字】", counterClaimFormat(levels)),
+        format = listOfNotNull("理由（50文字以内）：段階の数字", counterClaimFormat(levels)),
         choicesTitle = "選べる段階",
         choices = levels.map { it.choice(eligibility) },
     )
 
     private fun counterClaimFormat(levels: List<Level>): String? =
         if (Level.COUNTER_CLAIM in levels) {
-            "対抗COする場合は「【理由（50文字以内）】：${Level.COUNTER_CLAIM.eagerness.value}（【役職名】）」の形式で答えてください。"
+            "対抗COする場合は「理由（50文字以内）：${Level.COUNTER_CLAIM.eagerness.value}（役職名）」の形式で答えてください。"
         } else {
             null
         }

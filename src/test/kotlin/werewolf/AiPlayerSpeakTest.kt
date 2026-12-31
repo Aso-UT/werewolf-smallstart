@@ -103,7 +103,7 @@ class AiPlayerSpeakTest {
         val lm = FakeLanguageModel("発言する：hello[真意]")
         val villager = AiPlayer(Role.VILLAGER, "Villager", lm, lm, testInstruction())
         villager.discuss(openContext(), SpeakingRight.Uncontested(villager))
-        assertContains(lm.prompts.first(), "回答は次の形式で書いてください。\n【発言の種類】：【内容】[【発言の真意（50文字以内）】]\n")
+        assertContains(lm.prompts.first(), "回答は次の形式で書いてください。\n発言の種類：内容[発言の真意（50文字以内）]\n")
     }
 
     @Test

@@ -123,7 +123,7 @@ class AiPlayerSpeakingUrgeTest {
         seer.speakingUrge(afterSeerClaim(seer))
         assertContains(lm.instructions.first(), "5：対抗COする（")
         assertContains(lm.instructions.first(), "対抗COできる役職：占い師）")
-        assertContains(lm.instructions.first(), "対抗COする場合は「【理由（50文字以内）】：5（【役職名】）」の形式で答えてください。")
+        assertContains(lm.instructions.first(), "対抗COする場合は「理由（50文字以内）：5（役職名）」の形式で答えてください。")
     }
 
     @Test
@@ -131,7 +131,7 @@ class AiPlayerSpeakingUrgeTest {
         val lm = FakeLanguageModel("言いたいことがあるため：2")
         val villager = AiPlayer(Role.VILLAGER, "Villager", lm, lm, testInstruction())
         villager.speakingUrge(openContext(listOf(villager)))
-        assertContains(lm.instructions.first(), "回答は次の形式で書いてください。\n【理由（50文字以内）】：【段階の数字】\n")
+        assertContains(lm.instructions.first(), "回答は次の形式で書いてください。\n理由（50文字以内）：段階の数字\n")
     }
 
     @Test
