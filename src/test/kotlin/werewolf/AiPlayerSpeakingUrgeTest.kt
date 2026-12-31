@@ -123,7 +123,35 @@ class AiPlayerSpeakingUrgeTest {
         seer.speakingUrge(afterSeerClaim(seer))
         assertContains(lm.instructions.first(), "5：対抗COする（")
         assertContains(lm.instructions.first(), "対抗COできる役職：占い師）")
-        assertContains(lm.instructions.first(), "対抗COする場合は「理由：5（役職名）」の形式で答えてください。")
+        assertContains(lm.instructions.first(), "対抗COする場合は「理由（50文字以内）：5（役職名）」の形式で答えてください。")
+    }
+
+    @Test
+    fun `eagerness prompt defines the answer format in a single line`() {
+        val lm = FakeLanguageModel("言いたいことがあるため：2")
+        val villager = AiPlayer(Role.VILLAGER, "Villager", lm, lm, testInstruction())
+        villager.speakingUrge(openContext(listOf(villager)))
+        assertContains(lm.instructions.first(), "回答は次の形式で書いてください。\n理由（50文字以内）：段階の数字\n")
+    }
+
+    @Test
+    fun `eagerness prompt shows examples only for selectable levels`() {
+        val lm = FakeLanguageModel("言いたいことがあるため：2")
+        val villager = AiPlayer(Role.VILLAGER, "Villager", lm, lm, testInstruction())
+        villager.speakingUrge(afterSeerClaim(villager))
+        assertFalse(lm.instructions.first().contains("対抗COするため："))
+        assertFalse(lm.instructions.first().contains("自分の役職を伝えるため："))
+        assertContains(lm.instructions.first(), "Zackからの質問に答えるため：3")
+    }
+
+    @Test
+    fun `counter claim example claims the role that can be counter claimed`() {
+        val lm = FakeLanguageModel("霊能者COしたYanに対抗COするため：5（霊能者）")
+        val madman = AiPlayer(Role.MADMAN, "Madman", lm, lm, testInstruction("Madman"))
+        val yan = ReceivingPlayer(Role.MEDIUM, "Yan")
+        madman.speakingUrge(openContext(listOf(madman, yan), lastTurn = Turn(Statement.RoleClaim(yan, Role.MEDIUM))))
+        assertContains(lm.instructions.first(), "霊能者COしたZoeに対抗COするため：5（霊能者）")
+        assertFalse(lm.instructions.first().contains("（占い師）"))
     }
 
     @Test

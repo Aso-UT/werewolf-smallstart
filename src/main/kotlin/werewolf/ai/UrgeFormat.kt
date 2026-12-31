@@ -15,28 +15,40 @@ class UrgeFormat {
                 val roleNames = eligibility.counterClaimRoles.joinToString("、") { it.displayName }
                 return "対抗COする（他の人の役職COに続いて、同じ役職をすぐさまCOする。対抗COできる役職：$roleNames）"
             }
+            // 対抗COできる役職が複数あっても、例は一つだけ出す
+            override fun example(eligibility: UrgeEligibility): String {
+                val roleName = eligibility.counterClaimRoles.first().displayName
+                return "${roleName}COしたZoeに対抗COするため：${eagerness.value}（$roleName）"
+            }
         },
         ANNOUNCEMENT(Eagerness.ANNOUNCEMENT) {
             override fun isSelectable(eligibility: UrgeEligibility) = eligibility.canAnnounce
             override fun description(eligibility: UrgeEligibility) = "役職COや、占い・霊媒結果の報告をする"
+            override fun example(eligibility: UrgeEligibility) = "自分の役職を伝えるため：${eagerness.value}"
         },
         URGENT(Eagerness.URGENT) {
             override fun isSelectable(eligibility: UrgeEligibility) = true
             override fun description(eligibility: UrgeEligibility) =
                 "今すぐ言うべきことがある（自分への疑いへの反論、名指しで問われたことへの返答など）"
+            override fun example(eligibility: UrgeEligibility) = "Zackからの質問に答えるため：${eagerness.value}"
         },
         OPINION(Eagerness.OPINION) {
             override fun isSelectable(eligibility: UrgeEligibility) = true
             override fun description(eligibility: UrgeEligibility) = "言いたい意見・質問がある"
+            override fun example(eligibility: UrgeEligibility) = "Yuriの投票先について意見を言いたいため：${eagerness.value}"
         },
         NOTHING(Eagerness.NOTHING) {
             override fun isSelectable(eligibility: UrgeEligibility) = true
             override fun description(eligibility: UrgeEligibility) = "今は特に言うことがない"
+            override fun example(eligibility: UrgeEligibility) = "今は様子を見たいため：${eagerness.value}"
         },
         ;
 
         abstract fun isSelectable(eligibility: UrgeEligibility): Boolean
         abstract fun description(eligibility: UrgeEligibility): String
+        abstract fun example(eligibility: UrgeEligibility): String
+
+        fun choice(eligibility: UrgeEligibility) = AnswerChoice("${eagerness.value}：${description(eligibility)}", example(eligibility))
     }
 
     private companion object {
@@ -51,23 +63,22 @@ class UrgeFormat {
             "最も高い段階を選んだ人が発言します。同じ段階の人が複数いれば、" +
                 "${Level.COUNTER_CLAIM.eagerness.value}と${Level.ANNOUNCEMENT.eagerness.value}では全員が同時に発言し、" +
                 "${Level.URGENT.eagerness.value}以下ではランダムに一人が発言します。",
-            levels.joinToString("\n") { "${it.eagerness.value}：${it.description(eligibility)}" },
             "",
-        ).plus(answerFormat(levels)).joinToString("\n")
+        ).plus(answerInstruction(levels, eligibility).lines()).joinToString("\n")
     }
 
-    private fun answerFormat(levels: List<Level>): List<String> {
-        val counterClaimFormat = if (Level.COUNTER_CLAIM in levels) {
-            "対抗COする場合は「理由：${Level.COUNTER_CLAIM.eagerness.value}（役職名）」の形式で答えてください。"
+    private fun answerInstruction(levels: List<Level>, eligibility: UrgeEligibility) = AnswerInstruction(
+        format = listOfNotNull("理由（50文字以内）：段階の数字", counterClaimFormat(levels)),
+        choicesTitle = "選べる段階",
+        choices = levels.map { it.choice(eligibility) },
+    )
+
+    private fun counterClaimFormat(levels: List<Level>): String? =
+        if (Level.COUNTER_CLAIM in levels) {
+            "対抗COする場合は「理由（50文字以内）：${Level.COUNTER_CLAIM.eagerness.value}（役職名）」の形式で答えてください。"
         } else {
-            ""
+            null
         }
-        return listOf(
-            "「理由（50文字以内）：段階の数字」の形式で答えてください。$counterClaimFormat",
-            "例：占い師COしたZoeに、狂人として対抗COするため：${Level.COUNTER_CLAIM.eagerness.value}（占い師）",
-            "例：Zackからの質問に答えるため：${Level.URGENT.eagerness.value}",
-        )
-    }
 
     fun parse(input: String, eligibility: UrgeEligibility): ParsedUrge {
         val (intent, answer) = splitReason(input)
