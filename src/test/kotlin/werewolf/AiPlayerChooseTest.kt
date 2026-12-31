@@ -1,6 +1,7 @@
 package werewolf
 
 import werewolf.ai.AiPlayer
+import werewolf.ai.ChoiceFormat
 import werewolf.ai.InvalidAiInput
 import werewolf.ai.RefusedAiInput
 import werewolf.game.ChronicleView
@@ -59,13 +60,36 @@ class AiPlayerChooseTest {
     }
 
     @Test
-    fun `selectTarget prompt includes format instruction`() {
+    fun `selectTarget prompt shows the answer format, candidates and an example in order`() {
         val lm = FakeLanguageModel("怪しいから：Wolf")
         val villager = AiPlayer(Role.VILLAGER, "Villager", lm, lm, testInstruction())
         val wolf = NothingPlayer(Role.WEREWOLF, "Wolf")
-        val context = SelectionContext.Vote(villager, listOf(villager, wolf))
-        villager.selectTarget(context)
-        assertContains(lm.prompts.first(), "選んだ理由（200文字以内）：候補名")
+        val seer = NothingPlayer(Role.SEER, "Seer")
+        villager.selectTarget(SelectionContext.Vote(villager, listOf(villager, wolf, seer)))
+        assertContains(
+            lm.prompts.first(),
+            "【投票】処刑する人を選んでください。\n\n" +
+                "回答は次の形式で書いてください。\n選んだ理由（200文字以内）：候補名\n\n" +
+                "選べる候補：\nWolf、Seer\n\n" +
+                "回答例：\n",
+        )
+    }
+
+    @Test
+    fun `example does not name an actual candidate for any kind of selection`() {
+        val self = NothingPlayer(Role.VILLAGER, "Self")
+        val players = listOf(self, NothingPlayer(Role.WEREWOLF, "Wolf"))
+        val contexts = listOf(
+            SelectionContext.Vote(self, players),
+            SelectionContext.Attack(self, players, emptyList()),
+            SelectionContext.Divine(self, players, emptyList()),
+            SelectionContext.Guard(self, players),
+        )
+        contexts.forEach { context ->
+            val example = ChoiceFormat().buildInstruction(context).substringAfter("回答例：\n")
+            assertContains(example, "：Zoe")
+            assertFalse(example.contains("Wolf"))
+        }
     }
 
     @Test

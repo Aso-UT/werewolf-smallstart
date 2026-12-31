@@ -33,6 +33,7 @@ class AiPlayer(
     private val _myMemories = mutableListOf<Recallable>(instruction, roleAdvice)
     private val statementFormat = StatementFormat()
     private val urgeFormat = UrgeFormat()
+    private val choiceFormat = ChoiceFormat()
 
     init {
         memorize(instruction)
@@ -79,31 +80,13 @@ class AiPlayer(
     }
 
     override fun choose(context: SelectionContext): Choice {
-        val candidates = context.candidates()
-        val instruction = """
-            ${context.title}：${context.description}
-
-            候補：${candidates.joinToString("、") { it.name }}
-
-            「選んだ理由（200文字以内）：候補名」の形式で答えてください。
-            例：最も怪しいと思うため：${candidates.first().name}
-        """.trimIndent()
+        val instruction = choiceFormat.buildInstruction(context)
         val choice = askOrGiveUp(languageModel, instruction) { completion ->
-            val (target, intent) = parseChoiceResponse(completion.text, candidates)
-            Choice(this, context, target, intent = intent, metadata = completion.metadata)
+            val parsed = choiceFormat.parse(completion.text, context)
+            Choice(this, context, parsed.target, intent = parsed.intent, metadata = completion.metadata)
         } ?: FallbackChoice(this, context)
         _myMemories.add(choice)
         return choice
-    }
-
-    private fun parseChoiceResponse(input: String, candidates: List<Player>): Pair<Player, String> {
-        val separatorIdx = maxOf(input.lastIndexOf("："), input.lastIndexOf(":"))
-            .takeIf { it >= 0 }
-            ?: throw InvalidAiInputException("「理由：候補名」の形式ではありません: $input")
-        val intent = input.substring(0, separatorIdx).trim()
-        val targetString = input.substring(separatorIdx + 1).trim()
-        val target = candidates.matchAnswer("候補に存在しないターゲットです: $targetString") { it.name == targetString }
-        return target to intent
     }
 
     override fun watchEpilogue(chronicles: List<ChronicleView>, metadataTotals: List<String>) = Unit
