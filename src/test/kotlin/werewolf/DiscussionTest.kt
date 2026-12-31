@@ -56,12 +56,16 @@ class DiscussionTest {
         }
     }
 
-    // いつもCO・結果報告を希望し、選べる発言の種類を記録して占い師COする
-    private class AnnouncingPlayer(role: Role, name: String) : ReceivingPlayer(role, name) {
+    // 特に指定がなければいつもCO・結果報告を希望し、選べる発言の種類を記録して占い師COする
+    private class AnnouncingPlayer(
+        role: Role,
+        name: String,
+        private val eagernessOf: (DiscussionContext) -> Eagerness = { Eagerness.ANNOUNCEMENT },
+    ) : ReceivingPlayer(role, name) {
         val receivedTypes = mutableListOf<Set<StatementType>>()
 
         override fun feelUrge(context: DiscussionContext, eligibility: UrgeEligibility) =
-            SpeakingUrge(this, context, Eagerness.ANNOUNCEMENT, "", UnimplementedActionMetadata)
+            SpeakingUrge(this, context, eagernessOf(context), "", UnimplementedActionMetadata)
 
         override fun speak(context: DiscussionContext, reportEligibility: ReportEligibility): Claim {
             receivedTypes.add(context.selectableTypes(reportEligibility))
@@ -269,6 +273,37 @@ class DiscussionTest {
         OpenDiscussion(playerManager, 1).conduct()
 
         assertEquals("Bob", speakingOrderHeardBy(alice).first())
+    }
+
+    @Test
+    fun `players tied below announcement all speak once before anyone speaks again`() {
+        val alice = ScriptedPlayer(Role.VILLAGER, "Alice", listOf("1", "2", "3"), constant(3))
+        val bob = ScriptedPlayer(Role.WEREWOLF, "Bob", listOf("1", "2", "3"), constant(3))
+        val charlie = ScriptedPlayer(Role.VILLAGER, "Charlie", listOf("1", "2", "3"), constant(3))
+        val dave = ScriptedPlayer(Role.VILLAGER, "Dave", listOf("1", "2", "3"), constant(3))
+        val playerManager = TestLodge(
+            alice to Role.VILLAGER, bob to Role.WEREWOLF, charlie to Role.VILLAGER, dave to Role.VILLAGER,
+        ).create().playerManager
+
+        OpenDiscussion(playerManager, 1).conduct()
+
+        val everyone = setOf("Alice", "Bob", "Charlie", "Dave")
+        assertEquals(listOf(everyone, everyone, everyone), speakingOrderHeardBy(alice).chunked(everyone.size).map { it.toSet() })
+    }
+
+    @Test
+    fun `players tied at announcement speak at once even when one has spoken more`() {
+        val bob = ScriptedPlayer(Role.VILLAGER, "Bob", listOf("1", "2", "3"), constant(2))
+        val madman = AnnouncingPlayer(Role.MADMAN, "Madman")
+        // Madman が一人で発言し、続けて Bob が発言した後で、CO・結果報告を希望する
+        val wolf = AnnouncingPlayer(Role.WEREWOLF, "Wolf") { context ->
+            if (context.lastTurn?.speakers.orEmpty().any { it === bob }) Eagerness.ANNOUNCEMENT else Eagerness.NOTHING
+        }
+        val playerManager = TestLodge(madman to Role.MADMAN, wolf to Role.WEREWOLF, bob to Role.VILLAGER).create().playerManager
+
+        OpenDiscussion(playerManager, 1).conduct()
+
+        assertEquals(listOf(1, 2), bob.lastTurnStatements.take(2).map { it.size })
     }
 
     @Test

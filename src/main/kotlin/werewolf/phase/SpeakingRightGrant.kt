@@ -11,7 +11,7 @@ import werewolf.game.SpeakingUrge
 class SpeakingRightGrant(private val dispatcher: CoroutineDispatcher) {
     fun contest(contexts: Map<Player, DiscussionContext>): List<SpeakingRight> {
         val winners = mostEagerUrges(collectUrges(contexts))
-        val speaking = if (speaksSimultaneously(winners)) winners else listOf(winners.random())
+        val speaking = if (speaksSimultaneously(winners)) winners else listOf(fewestStatements(winners).random())
         return speaking.map { SpeakingRight.Won(it) }
     }
 
@@ -23,6 +23,12 @@ class SpeakingRightGrant(private val dispatcher: CoroutineDispatcher) {
     private fun mostEagerUrges(urges: List<SpeakingUrge>): List<SpeakingUrge> {
         val highest = urges.maxOf { it.eagerness }
         return urges.filter { it.eagerness == highest }
+    }
+
+    // 同じ人ばかりが話すと、ほかの人が話せず、話しきった人は後から質問されても答えられないため、発言の少ない人を優先する
+    private fun fewestStatements(urges: List<SpeakingUrge>): List<SpeakingUrge> {
+        val fewest = urges.minOf { it.context.round }
+        return urges.filter { it.context.round == fewest }
     }
 
     private fun collectUrges(contexts: Map<Player, DiscussionContext>): List<SpeakingUrge> =
