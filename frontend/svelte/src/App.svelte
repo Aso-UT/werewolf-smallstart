@@ -18,7 +18,7 @@
     | { type: 'idle' }
     | { type: 'choose'; title: string; description: string; candidates: string[] }
     | { type: 'speak'; title: string; description: string }
-    | { type: 'urge'; title: string; description: string; buttons: string[]; timeoutButton: string }
+    | { type: 'urge'; title: string; description: string; seconds: number; buttons: string[]; timeoutButton: string }
 
   type Atmosphere = 'morning' | 'day' | 'night' | 'vote'
   type SelectionMood = 'attack' | 'divine' | 'guard' | 'vote'
@@ -47,6 +47,8 @@
   let epilogueMood: EpilogueMood | null = null
   $: document.body.className = atmosphere ? `atmosphere-${atmosphere}` : ''
   let speakText = ''
+  // 問い合わせが来ていない間も切り替えられ、次の問い合わせにも引き継ぐ
+  let paused = false
   let urgeRemaining = 0
   let urgeTimer: ReturnType<typeof setInterval> | null = null
   let logEl: HTMLElement
@@ -95,9 +97,9 @@
       case 'urge':
         input = {
           type: 'urge', title: msg.title as string, description: msg.description as string,
-          buttons: msg.buttons as string[], timeoutButton: msg.timeoutButton as string,
+          seconds: msg.seconds as number, buttons: msg.buttons as string[], timeoutButton: msg.timeoutButton as string,
         }
-        startUrgeCountdown(msg.seconds as number)
+        startUrgeCountdown(input.seconds)
         break
       case 'gameNote':
         note = msg as unknown as GameNote
@@ -144,6 +146,7 @@
   }
 
   function startUrgeCountdown(seconds: number) {
+    if (paused) return
     urgeRemaining = seconds
     urgeTimer = setInterval(() => {
       urgeRemaining -= 1
@@ -155,6 +158,13 @@
   function stopUrgeCountdown() {
     if (urgeTimer !== null) clearInterval(urgeTimer)
     urgeTimer = null
+  }
+
+  function togglePause() {
+    paused = !paused
+    if (input.type !== 'urge') return
+    if (paused) stopUrgeCountdown()
+    else startUrgeCountdown(input.seconds)
   }
 
   // 押した／時間切れのどちらか一方だけを、必ず1回サーバーへ返す
@@ -197,11 +207,16 @@
     <p class="status">{status}</p>
 
     <div class="controls">
-      <button on:click={abort}>ゲームを中断</button>
+      <div>
+        <button on:click={abort}>ゲームを中断</button>
+        <button class:paused on:click={togglePause} title="次にあなたの発言意欲を聞くところで止まります">
+          {paused ? '一時停止を解除' : '一時停止'}
+        </button>
+      </div>
       <!-- 静観したいときに画面がずれないよう、入力欄を開かずこの行の中だけに出す -->
       {#if input.type === 'urge'}
         <div class="urge">
-          <span class="countdown">残り {urgeRemaining} 秒</span>
+          <span class="countdown">{paused ? '一時停止中' : `残り ${urgeRemaining} 秒`}</span>
           {#each input.buttons as button}
             <button on:click={() => answerUrge(button)}>{button}</button>
           {/each}
@@ -384,6 +399,7 @@
   .input-description { color: #666; font-size: 0.9em; margin: 0 0 10px; }
   button { margin: 4px; padding: 6px 14px; cursor: pointer; }
   input[type='text'] { width: 70%; padding: 6px; font-size: 1em; }
+  button.paused { background: #ffd66b; border: 2px solid #b07a00; color: #4a3300; font-weight: bold; }
   .countdown { color: #666; }
   :global(body.atmosphere-night) .countdown { color: #cdd6f0; }
 
