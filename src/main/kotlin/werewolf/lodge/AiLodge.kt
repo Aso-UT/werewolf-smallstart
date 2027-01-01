@@ -8,12 +8,12 @@ import werewolf.game.Player
 import werewolf.game.Role
 import werewolf.game.RoleDeck
 
-abstract class AiLodge(humanConnection: HumanConnection, private val roleWish: RoleWish) : Lodge(humanConnection) {
+abstract class AiLodge(humanConnection: HumanConnection, private val rolePickPrompt: RolePickPrompt) : Lodge(humanConnection) {
     protected abstract fun createLanguageModel(): LanguageModel
     protected abstract fun createUrgeLanguageModel(): LanguageModel
 
     override fun assignments(): List<Pair<Player, Role>> {
-        val deal = DECK.deal(roleWish.among(DECK.kinds))
+        val deal = DECK.deal(rolePickPrompt.ask(DECK.kinds))
         val personalities = AiPersonalities.list.shuffled()
         val aiPlayers = deal.others.mapIndexed { i, role ->
             AiPlayer(

@@ -4,7 +4,7 @@ import werewolf.ai.anthropic.AnthropicEffort
 import werewolf.game.GameOverSignal
 import werewolf.lodge.AnthropicLodge
 import werewolf.lodge.ConsoleHumanConnection
-import werewolf.lodge.ConsoleRoleWish
+import werewolf.lodge.ConsoleRolePickPrompt
 import werewolf.lodge.GeminiLodge
 import werewolf.lodge.HonestCpuLodge
 import werewolf.lodge.HumanConnection
@@ -42,18 +42,18 @@ private fun selectLodge(connection: HumanConnection): Lodge {
         "Lodgeを選択してください: AllHuman / RollerCPU / RandomCPU / HonestCPU / RoleAwareCPU / " +
             "PocAI / Gemini / Haiku / Sonnet / Opus / OpusX",
     )
-    val roleWish = ConsoleRoleWish()
+    val rolePickPrompt = ConsoleRolePickPrompt()
     return when (readLine()?.trim()) {
-        "RollerCPU"    -> RollerCpuLodge(connection, roleWish)
-        "RandomCPU"    -> RandomCpuLodge(connection, roleWish)
-        "HonestCPU"    -> HonestCpuLodge(connection, roleWish)
-        "RoleAwareCPU" -> RoleAwareCpuLodge(connection, roleWish)
-        "PocAI"        -> PocAiLodge(connection, roleWish)
-        "Gemini"       -> GeminiLodge(connection, roleWish)
-        "Haiku"        -> AnthropicLodge(connection, roleWish, AnthropicLodge.HAIKU_MODEL, AnthropicEffort.HIGH)
-        "Sonnet"       -> AnthropicLodge(connection, roleWish, AnthropicLodge.SONNET_MODEL, AnthropicEffort.HIGH)
-        "Opus"         -> AnthropicLodge(connection, roleWish, AnthropicLodge.OPUS_MODEL, AnthropicEffort.HIGH)
-        "OpusX"        -> AnthropicLodge(connection, roleWish, AnthropicLodge.OPUS_MODEL, AnthropicEffort.XHIGH)
+        "RollerCPU"    -> RollerCpuLodge(connection, rolePickPrompt)
+        "RandomCPU"    -> RandomCpuLodge(connection, rolePickPrompt)
+        "HonestCPU"    -> HonestCpuLodge(connection, rolePickPrompt)
+        "RoleAwareCPU" -> RoleAwareCpuLodge(connection, rolePickPrompt)
+        "PocAI"        -> PocAiLodge(connection, rolePickPrompt)
+        "Gemini"       -> GeminiLodge(connection, rolePickPrompt)
+        "Haiku"        -> AnthropicLodge(connection, rolePickPrompt, AnthropicLodge.HAIKU_MODEL, AnthropicEffort.HIGH)
+        "Sonnet"       -> AnthropicLodge(connection, rolePickPrompt, AnthropicLodge.SONNET_MODEL, AnthropicEffort.HIGH)
+        "Opus"         -> AnthropicLodge(connection, rolePickPrompt, AnthropicLodge.OPUS_MODEL, AnthropicEffort.HIGH)
+        "OpusX"        -> AnthropicLodge(connection, rolePickPrompt, AnthropicLodge.OPUS_MODEL, AnthropicEffort.XHIGH)
         else           -> SmallLodge(connection)
     }
 }

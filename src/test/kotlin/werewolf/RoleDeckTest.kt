@@ -3,6 +3,7 @@ package werewolf
 import werewolf.game.Role
 import werewolf.game.RoleDeal
 import werewolf.game.RoleDeck
+import werewolf.game.RolePick
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -16,12 +17,12 @@ class RoleDeckTest {
 
     @Test
     fun `dealing at random keeps the number of players in each role`() {
-        assertSameComposition(deck.deal(humanRole = null))
+        assertSameComposition(deck.deal(RolePick.Random))
     }
 
     @Test
     fun `human gets the chosen role and the number of players in each role is kept`() {
-        val deal = deck.deal(humanRole = Role.WEREWOLF)
+        val deal = deck.deal(RolePick.Specified(Role.WEREWOLF))
         assertEquals(Role.WEREWOLF, deal.human)
         assertSameComposition(deal)
     }

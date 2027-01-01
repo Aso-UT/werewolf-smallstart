@@ -6,10 +6,10 @@ import werewolf.ai.anthropic.AnthropicLanguageModel
 
 class AnthropicLodge(
     humanConnection: HumanConnection,
-    roleWish: RoleWish,
+    rolePickPrompt: RolePickPrompt,
     private val model: String,
     private val effort: AnthropicEffort,
-) : AiLodge(humanConnection, roleWish) {
+) : AiLodge(humanConnection, rolePickPrompt) {
     override fun createLanguageModel(): LanguageModel = AnthropicLanguageModel(model, effort)
     override fun createUrgeLanguageModel(): LanguageModel = AnthropicLanguageModel(HAIKU_MODEL, AnthropicEffort.LOW)
 
