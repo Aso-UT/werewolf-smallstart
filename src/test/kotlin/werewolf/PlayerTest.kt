@@ -84,8 +84,8 @@ class PlayerTest {
         }
     }
 
-    // 狂人が選べる発言の種類。村人だけは名乗れない
-    private val madmanTypes = StatementType.all - StatementType.RoleClaim(Role.VILLAGER)
+    // 狂人が選べる発言の種類。村人・人狼・狂人は名乗れない
+    private val madmanTypes = StatementType.claimingOnly(setOf(Role.SEER, Role.MEDIUM, Role.HUNTER))
 
     @Test
     fun `selectTarget throws when choose returns a choice with wrong chooser`() {
@@ -223,13 +223,13 @@ class PlayerTest {
     }
 
     @Test
-    fun `werewolf can keep re-claiming roles after already claiming`() {
+    fun `werewolf cannot claim another role after already claiming`() {
         val player = CapturingSpeakerPlayer(Role.WEREWOLF, "Player")
         val allPlayers = AllPlayers(TestLodge(player to Role.WEREWOLF).create().playerManager)
         GameEvent.StatementMade.send(Turn(Statement.RoleClaim(player, Role.SEER)), allPlayers)
 
         player.discuss(openContext(listOf(player)), SpeakingRight.Uncontested(player))
 
-        assertEquals(Role.entries.toSet() - Role.VILLAGER, player.receivedClaimableRoles)
+        assertEquals(emptySet(), player.receivedClaimableRoles)
     }
 }

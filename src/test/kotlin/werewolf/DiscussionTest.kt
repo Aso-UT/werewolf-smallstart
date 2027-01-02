@@ -56,21 +56,29 @@ class DiscussionTest {
         }
     }
 
-    // 特に指定がなければいつもCO・結果報告を希望し、選べる発言の種類を記録して占い師COする
+    // 特に指定がなければCO・結果報告を希望し、それで発言権を得たら占い師COする。ほかの経緯なら普通の発言をする。
+    // COは一度しかできないので、した後は何も言いたくない。選べる発言の種類は、発言のたびに記録する
     private class AnnouncingPlayer(
         role: Role,
         name: String,
         private val eagernessOf: (DiscussionContext) -> Eagerness = { Eagerness.ANNOUNCEMENT },
     ) : ReceivingPlayer(role, name) {
         val receivedTypes = mutableListOf<Set<StatementType>>()
+        private var claimed = false
 
         override fun feelUrge(context: DiscussionContext, eligibility: UrgeEligibility) =
-            SpeakingUrge(this, context, eagernessOf(context), "", UnimplementedActionMetadata)
+            SpeakingUrge(this, context, if (claimed) Eagerness.NOTHING else eagernessOf(context), "", UnimplementedActionMetadata)
 
         override fun speak(context: DiscussionContext, reportEligibility: ReportEligibility): Claim {
-            receivedTypes.add(context.selectableTypes(reportEligibility))
-            val statement = Statement.RoleClaim(this, Role.SEER)
+            val types = context.selectableTypes(reportEligibility)
+            receivedTypes.add(types)
+            val statement = if (StatementType.Plain in types) Statement.Plain(this, "") else claimSeer()
             return Claim(this, context, statement, reportEligibility, "", UnimplementedActionMetadata)
+        }
+
+        private fun claimSeer(): Statement {
+            claimed = true
+            return Statement.RoleClaim(this, Role.SEER)
         }
     }
 
@@ -293,9 +301,11 @@ class DiscussionTest {
 
     @Test
     fun `players tied at announcement speak at once even when one has spoken more`() {
-        val bob = ScriptedPlayer(Role.VILLAGER, "Bob", listOf("1", "2", "3"), constant(2))
-        val madman = AnnouncingPlayer(Role.MADMAN, "Madman")
-        // Madman が一人で発言し、続けて Bob が発言した後で、CO・結果報告を希望する
+        val bob = ScriptedPlayer(Role.VILLAGER, "Bob", listOf("1", "2", "3", "4"), constant(2))
+        // Madman が一人で普通の発言をし、続けて Bob が発言した後で、2人ともCO・結果報告を希望する
+        val madman = AnnouncingPlayer(Role.MADMAN, "Madman") { context ->
+            if (context.lastTurn == null) Eagerness.URGENT else Eagerness.ANNOUNCEMENT
+        }
         val wolf = AnnouncingPlayer(Role.WEREWOLF, "Wolf") { context ->
             if (context.lastTurn?.speakers.orEmpty().any { it === bob }) Eagerness.ANNOUNCEMENT else Eagerness.NOTHING
         }
@@ -396,10 +406,10 @@ class DiscussionTest {
         OpenDiscussion(playerManager, 1).conduct()
 
         // 2人では、最初の1回だけ意欲で発言者を決め、その後は交互に競争なしで発言する
-        // 狂人は村人を名乗れない
-        val allTypes = StatementType.all - StatementType.RoleClaim(Role.VILLAGER)
-        val announcementTypes = allTypes - StatementType.Plain
-        assertEquals(listOf(announcementTypes, allTypes, allTypes), madman.receivedTypes)
+        // 狂人は最初の発言で占い師COしたので、その後は役職COを選べない
+        val reports = setOf(StatementType.DivinationReport, StatementType.MediumReport)
+        val roleClaims = setOf(Role.SEER, Role.MEDIUM, Role.HUNTER).map { StatementType.RoleClaim(it) }.toSet()
+        assertEquals(listOf(roleClaims + reports, reports + StatementType.Plain, reports + StatementType.Plain), madman.receivedTypes)
     }
 
     private fun speakingOrderHeardBy(listener: ScriptedPlayer): List<String> =

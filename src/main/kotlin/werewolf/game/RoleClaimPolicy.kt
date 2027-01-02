@@ -1,16 +1,16 @@
 package werewolf.game
 
 object RoleClaimPolicy {
-    fun claimableRoles(role: Role, alreadyRevealed: Boolean): Set<Role> = when (role) {
+    // 人狼や狂人を名乗れるのは人狼・狂人だけで、名乗れば正体の証明になってしまうため、騙れるのは村側の役職に限る
+    private val FAKEABLE_ROLES = setOf(Role.SEER, Role.MEDIUM, Role.HUNTER)
+
+    // COは一度だけ。偽物とわかるだけなので、騙り替えも認めない
+    fun claimableRoles(role: Role, alreadyClaimed: Boolean): Set<Role> =
+        if (alreadyClaimed) emptySet() else firstClaimableRoles(role)
+
+    private fun firstClaimableRoles(role: Role): Set<Role> = when (role) {
         Role.VILLAGER -> emptySet()
-        Role.SEER, Role.MEDIUM, Role.HUNTER -> denyReCo(trueRoleOnly(role), alreadyRevealed)
-        Role.WEREWOLF, Role.MADMAN -> Role.entries.toSet() - Role.VILLAGER
+        Role.SEER, Role.MEDIUM, Role.HUNTER -> setOf(role)
+        Role.WEREWOLF, Role.MADMAN -> FAKEABLE_ROLES
     }
-
-    // 本当の役職しかCOできない
-    private fun trueRoleOnly(role: Role): Set<Role> = setOf(role)
-
-    // CO済みなら再COを許さない
-    private fun denyReCo(claimable: Set<Role>, alreadyRevealed: Boolean): Set<Role> =
-        if (alreadyRevealed) emptySet() else claimable
 }
