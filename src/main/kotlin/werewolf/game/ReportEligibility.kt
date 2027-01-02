@@ -29,12 +29,26 @@ sealed class ReportEligibility {
         override fun mediumResults(target: Player): List<MediumResult> = listOf(mediums.getValue(target))
     }
 
-    data class CanLie(private val otherPlayers: List<Player>) : ReportEligibility() {
-        override fun disallowedTypes(): Set<StatementType> = emptySet()
-        override fun disqualifies(statement: Statement): Boolean = false
-        override fun divinationCandidates(): List<Player> = otherPlayers
-        override fun mediumCandidates(): List<Player> = otherPlayers
-        override fun divinationResults(target: Player): List<DivineResult> = DivineResult.entries
+    // 嘘の結果でもよいが、本物ならありえる範囲に限る
+    data class CanLie(
+        val divinationTargets: List<Player>,
+        val divineResults: List<DivineResult>,
+        val mediumTargets: List<Player>,
+    ) : ReportEligibility() {
+        override fun disallowedTypes(): Set<StatementType> = buildSet {
+            if (divinationTargets.isEmpty()) add(StatementType.DivinationReport)
+            if (mediumTargets.isEmpty()) add(StatementType.MediumReport)
+        }
+
+        override fun disqualifies(statement: Statement): Boolean = when (statement) {
+            is Statement.DivinationReport -> statement.target !in divinationTargets || statement.result !in divineResults
+            is Statement.MediumReport -> statement.target !in mediumTargets
+            else -> false
+        }
+
+        override fun divinationCandidates(): List<Player> = divinationTargets
+        override fun mediumCandidates(): List<Player> = mediumTargets
+        override fun divinationResults(target: Player): List<DivineResult> = divineResults
         override fun mediumResults(target: Player): List<MediumResult> = MediumResult.entries
     }
 
@@ -44,12 +58,12 @@ sealed class ReportEligibility {
             return when (role) {
                 Role.SEER -> Honest(divinations = unreported.divinations)
                 Role.MEDIUM -> Honest(mediums = unreported.mediums)
-                Role.WEREWOLF, Role.MADMAN -> CanLie(otherPlayers(memories, self))
+                Role.WEREWOLF, Role.MADMAN -> canLie(PlausibleReports(memories, self))
                 Role.VILLAGER, Role.HUNTER -> Honest()
             }
         }
 
-        private fun otherPlayers(memories: List<Recallable>, self: Player): List<Player> =
-            memories.filterIsInstance<GameEvent.PlayersAnnounced>().firstOrNull()?.players.orEmpty().filter { it !== self }
+        private fun canLie(plausible: PlausibleReports) =
+            CanLie(plausible.divinationTargets, plausible.divineResults, plausible.mediumTargets)
     }
 }

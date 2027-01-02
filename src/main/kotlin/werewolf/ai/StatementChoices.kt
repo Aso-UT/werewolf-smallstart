@@ -2,6 +2,7 @@ package werewolf.ai
 
 import werewolf.game.DivineResult
 import werewolf.game.MediumResult
+import werewolf.game.Player
 import werewolf.game.ReportEligibility
 import werewolf.game.Role
 import werewolf.game.StatementType
@@ -44,7 +45,7 @@ class StatementChoices(private val reportEligibility: ReportEligibility, private
             "対象のプレイヤー名/実際の占い結果/補足コメント（省略可）。報告できる対象と結果：$reportable"
         }
         is ReportEligibility.CanLie ->
-            "対象のプレイヤー名/結果（${DivineResult.entries.joinToString("か") { it.displayName }}）/補足コメント（省略可）"
+            lieFormat(reportEligibility.divineResults.map { it.displayName }, reportEligibility.divinationTargets)
     }
 
     private fun mediumReportFormat(): String = when (reportEligibility) {
@@ -53,13 +54,17 @@ class StatementChoices(private val reportEligibility: ReportEligibility, private
             "対象のプレイヤー名/実際の霊媒結果/補足コメント（省略可）。報告できる対象と結果：$reportable"
         }
         is ReportEligibility.CanLie ->
-            "対象のプレイヤー名/結果（${MediumResult.entries.joinToString("か") { it.displayName }}）/補足コメント（省略可）"
+            lieFormat(MediumResult.entries.map { it.displayName }, reportEligibility.mediumTargets)
     }
 
-    // 本当の結果しか報告できないなら、例の結果もそのうちの一つにする
+    private fun lieFormat(resultNames: List<String>, targets: List<Player>): String =
+        "対象のプレイヤー名/結果（${resultNames.joinToString("か")}）/補足コメント（省略可）。" +
+            "報告できる対象：${targets.joinToString("、") { it.name }}"
+
+    // 報告できる結果が限られるなら、例の結果もそのうちの一つにする
     private fun exampleDivineResult(): DivineResult = when (reportEligibility) {
         is ReportEligibility.Honest -> reportEligibility.divinations.values.first()
-        is ReportEligibility.CanLie -> DivineResult.WEREWOLF
+        is ReportEligibility.CanLie -> reportEligibility.divineResults.first()
     }
 
     private fun exampleMediumResult(): MediumResult = when (reportEligibility) {

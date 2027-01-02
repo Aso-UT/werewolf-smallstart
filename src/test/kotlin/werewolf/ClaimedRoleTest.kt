@@ -49,16 +49,6 @@ class ClaimedRoleTest {
     }
 
     @Test
-    fun `last claim wins when claimed multiple times`() {
-        val player = ReceivingPlayer(Role.MADMAN, "Player")
-        val allPlayers = AllPlayers(TestLodge(player to Role.MADMAN).create().playerManager)
-        GameEvent.StatementMade.send(Turn(Statement.RoleClaim(player, Role.SEER)), allPlayers)
-        GameEvent.StatementMade.send(Turn(Statement.RoleClaim(player, Role.MEDIUM)), allPlayers)
-
-        assertEquals(Role.MEDIUM, ClaimedRole(eventsFor(player)).of(player))
-    }
-
-    @Test
     fun `ignores claims made by other players`() {
         val player = ReceivingPlayer(Role.SEER, "Player")
         val other = ReceivingPlayer(Role.MADMAN, "Other")

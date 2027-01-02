@@ -18,7 +18,7 @@ class UrgeEligibilityTest {
     private val self = NothingPlayer(Role.MADMAN, "Self")
     private val claimer = NothingPlayer(Role.SEER, "Claimer")
     private val another = NothingPlayer(Role.MEDIUM, "Another")
-    private val madmanClaimable = setOf(Role.SEER, Role.MEDIUM, Role.HUNTER, Role.WEREWOLF, Role.MADMAN)
+    private val madmanClaimable = setOf(Role.SEER, Role.MEDIUM, Role.HUNTER)
 
     private fun eligibility(
         vararg lastTurnStatements: Statement,

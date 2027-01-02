@@ -45,8 +45,8 @@ abstract class Player(private val role: Role) : Notifiable {
 
     // COできない役職の役職COを、選べる発言の種類から外す
     private fun withClaimableRoles(context: DiscussionContext): DiscussionContext {
-        val alreadyRevealed = ClaimedRole(_memories).of(this) == role
-        return context.narrowedTo(StatementType.claimingOnly(RoleClaimPolicy.claimableRoles(role, alreadyRevealed)))
+        val alreadyClaimed = ClaimedRole(_memories).of(this) != null
+        return context.narrowedTo(StatementType.claimingOnly(RoleClaimPolicy.claimableRoles(role, alreadyClaimed)))
     }
 
     abstract fun watchEpilogue(chronicles: List<ChronicleView>, metadataTotals: List<String>)

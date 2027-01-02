@@ -20,3 +20,6 @@ fun openContext(
     day: Int = 1,
     lastTurn: Turn? = null,
 ) = DiscussionContext.Open(round, day, players, players, lastTurn)
+
+fun passNights(count: Int, allPlayers: AllPlayers) =
+    (1..count).forEach { GameEvent.TimeChanged.send(TimeOfDay.Night(it), allPlayers) }
