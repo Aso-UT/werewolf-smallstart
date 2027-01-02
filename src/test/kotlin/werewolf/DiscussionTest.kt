@@ -406,10 +406,10 @@ class DiscussionTest {
         OpenDiscussion(playerManager, 1).conduct()
 
         // 2人では、最初の1回だけ意欲で発言者を決め、その後は交互に競争なしで発言する
-        // 狂人は最初の発言で占い師COしたので、その後は役職COを選べない
-        val reports = setOf(StatementType.DivinationReport, StatementType.MediumReport)
+        // 狂人は最初の発言で占い師COし、報告できる占い結果もまだないので、その後は普通の発言しか選べない
         val roleClaims = setOf(Role.SEER, Role.MEDIUM, Role.HUNTER).map { StatementType.RoleClaim(it) }.toSet()
-        assertEquals(listOf(roleClaims + reports, reports + StatementType.Plain, reports + StatementType.Plain), madman.receivedTypes)
+        val plainOnly = setOf(StatementType.Plain)
+        assertEquals(listOf(roleClaims, plainOnly, plainOnly), madman.receivedTypes)
     }
 
     private fun speakingOrderHeardBy(listener: ScriptedPlayer): List<String> =

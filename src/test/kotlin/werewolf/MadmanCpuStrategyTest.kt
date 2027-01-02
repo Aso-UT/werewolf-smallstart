@@ -14,6 +14,7 @@ class MadmanCpuStrategyTest {
     private val madman = RoleAwareCpuPlayer(Role.MADMAN, "Madman")
     private val v1 = ReceivingPlayer(Role.VILLAGER, "V1")
     private val v2 = ReceivingPlayer(Role.VILLAGER, "V2")
+    private val canLie = ReportEligibility.CanLie(listOf(v1, v2), DivineResult.entries, listOf(v1, v2))
     private val allPlayers = AllPlayers(
         TestLodge(madman to Role.MADMAN, v1 to Role.VILLAGER, v2 to Role.VILLAGER).create().playerManager
     )
@@ -21,7 +22,7 @@ class MadmanCpuStrategyTest {
     @Test
     fun `fake seer reports NOT_WEREWOLF on first day`() {
         val strategy = MadmanCpuStrategy(madman, Role.SEER)
-        val result = strategy.buildStatement(openContext(listOf(madman, v1, v2), day = 1), ReportEligibility.CanLie(emptyList()))
+        val result = strategy.buildStatement(openContext(listOf(madman, v1, v2), day = 1), canLie)
         assertTrue(result is Statement.DivinationReport)
         assertEquals(DivineResult.NOT_WEREWOLF, result.result)
         assertNotSame(madman, result.target)
@@ -30,7 +31,7 @@ class MadmanCpuStrategyTest {
     @Test
     fun `fake seer reports WEREWOLF from second day onwards`() {
         val strategy = MadmanCpuStrategy(madman, Role.SEER)
-        val result = strategy.buildStatement(openContext(listOf(madman, v1, v2), day = 2), ReportEligibility.CanLie(emptyList()))
+        val result = strategy.buildStatement(openContext(listOf(madman, v1, v2), day = 2), canLie)
         assertTrue(result is Statement.DivinationReport)
         assertEquals(DivineResult.WEREWOLF, result.result)
         assertNotSame(madman, result.target)
@@ -39,7 +40,7 @@ class MadmanCpuStrategyTest {
     @Test
     fun `fake seer stays silent from round 2 onwards`() {
         val strategy = MadmanCpuStrategy(madman, Role.SEER)
-        val result = strategy.buildStatement(openContext(listOf(madman, v1, v2), round = 2), ReportEligibility.CanLie(emptyList()))
+        val result = strategy.buildStatement(openContext(listOf(madman, v1, v2), round = 2), canLie)
         assertTrue(result is Statement.Plain)
     }
 
@@ -49,7 +50,7 @@ class MadmanCpuStrategyTest {
         GameEvent.StatementMade.send(Turn(Statement.DivinationReport(madman, v1, DivineResult.WEREWOLF)), allPlayers)
         GameEvent.StatementMade.send(Turn(Statement.DivinationReport(madman, v2, DivineResult.WEREWOLF)), allPlayers)
 
-        val result = strategy.buildStatement(openContext(listOf(madman, v1, v2)), ReportEligibility.CanLie(emptyList()))
+        val result = strategy.buildStatement(openContext(listOf(madman, v1, v2)), canLie)
         assertTrue(result is Statement.Plain)
     }
 
@@ -58,7 +59,7 @@ class MadmanCpuStrategyTest {
         val strategy = MadmanCpuStrategy(madman, Role.MEDIUM)
         GameEvent.PlayerExecuted.send(v1, allPlayers)
 
-        val result = strategy.buildStatement(openContext(listOf(madman, v2)), ReportEligibility.CanLie(emptyList()))
+        val result = strategy.buildStatement(openContext(listOf(madman, v2)), canLie)
         assertTrue(result is Statement.MediumReport)
         assertEquals(MediumResult.NOT_WEREWOLF, result.result)
         assertSame(v1, result.target)
@@ -67,7 +68,7 @@ class MadmanCpuStrategyTest {
     @Test
     fun `fake medium stays silent when no executions yet`() {
         val strategy = MadmanCpuStrategy(madman, Role.MEDIUM)
-        val result = strategy.buildStatement(openContext(listOf(madman, v1, v2)), ReportEligibility.CanLie(emptyList()))
+        val result = strategy.buildStatement(openContext(listOf(madman, v1, v2)), canLie)
         assertTrue(result is Statement.Plain)
     }
 
@@ -75,7 +76,7 @@ class MadmanCpuStrategyTest {
     fun `fake medium stays silent from round 2 onwards`() {
         val strategy = MadmanCpuStrategy(madman, Role.MEDIUM)
         GameEvent.PlayerExecuted.send(v1, allPlayers)
-        val result = strategy.buildStatement(openContext(listOf(madman, v2), round = 2), ReportEligibility.CanLie(emptyList()))
+        val result = strategy.buildStatement(openContext(listOf(madman, v2), round = 2), canLie)
         assertTrue(result is Statement.Plain)
     }
 
@@ -85,7 +86,7 @@ class MadmanCpuStrategyTest {
         GameEvent.PlayerExecuted.send(v1, allPlayers)
         GameEvent.StatementMade.send(Turn(Statement.MediumReport(madman, v1, MediumResult.NOT_WEREWOLF)), allPlayers)
 
-        val result = strategy.buildStatement(openContext(listOf(madman, v2)), ReportEligibility.CanLie(emptyList()))
+        val result = strategy.buildStatement(openContext(listOf(madman, v2)), canLie)
         assertTrue(result is Statement.Plain)
     }
 }

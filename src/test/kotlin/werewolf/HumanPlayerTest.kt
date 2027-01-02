@@ -243,7 +243,7 @@ class HumanPlayerTest {
     }
 
     @Test
-    fun `speak with DivinationReport as werewolf allows freely choosing any target and result`() {
+    fun `speak with DivinationReport as werewolf allows choosing the target and a false result`() {
         val villager1 = ReceivingPlayer(Role.VILLAGER, "V1")
         val villager2 = ReceivingPlayer(Role.VILLAGER, "V2")
         val io = CapturingIO(
@@ -256,7 +256,8 @@ class HumanPlayerTest {
             TestLodge(wolf to Role.WEREWOLF, villager1 to Role.VILLAGER, villager2 to Role.VILLAGER).create().playerManager
         )
         GameEvent.PlayersAnnounced.send(listOf(wolf, villager1, villager2), allPlayers)
-        val context = DiscussionContext.Open(1, 1, listOf(wolf), listOf(wolf, villager1, villager2))
+        passNights(2, allPlayers)
+        val context = DiscussionContext.Open(1, 2, listOf(wolf), listOf(wolf, villager1, villager2))
 
         val statement = wolf.discuss(context, SpeakingRight.Uncontested(wolf))
 

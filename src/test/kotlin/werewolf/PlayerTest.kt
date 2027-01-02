@@ -87,6 +87,17 @@ class PlayerTest {
     // 狂人が選べる発言の種類。村人・人狼・狂人は名乗れない
     private val madmanTypes = StatementType.claimingOnly(setOf(Role.SEER, Role.MEDIUM, Role.HUNTER))
 
+    // 占い結果も霊能結果も報告できるよう、一人が処刑された後の2日目にする
+    private fun madmanOnSecondDay(): RecordingClaimer {
+        val madman = RecordingClaimer(Role.MADMAN, "Player")
+        val victim = ReceivingPlayer(Role.VILLAGER, "Victim")
+        val allPlayers = AllPlayers(TestLodge(madman to Role.MADMAN, victim to Role.VILLAGER).create().playerManager)
+        GameEvent.PlayersAnnounced.send(listOf(madman, victim), allPlayers)
+        passNights(2, allPlayers)
+        GameEvent.PlayerExecuted.send(victim, allPlayers)
+        return madman
+    }
+
     @Test
     fun `selectTarget throws when choose returns a choice with wrong chooser`() {
         val otherPlayer = NothingPlayer(Role.VILLAGER, "OtherPlayer")
@@ -137,14 +148,14 @@ class PlayerTest {
 
     @Test
     fun `uncontested speaker can make any statement`() {
-        val player = RecordingClaimer(Role.MADMAN, "Player")
+        val player = madmanOnSecondDay()
         player.discuss(openContext(listOf(player)), SpeakingRight.Uncontested(player))
         assertEquals(madmanTypes, player.receivedTypes)
     }
 
     @Test
     fun `speaker who won with an announcement can only claim a role or report results`() {
-        val player = RecordingClaimer(Role.MADMAN, "Player")
+        val player = madmanOnSecondDay()
         val context = openContext(listOf(player))
         val urge = SpeakingUrge(player, context, Eagerness.ANNOUNCEMENT, "", UnimplementedActionMetadata)
 
@@ -164,7 +175,7 @@ class PlayerTest {
 
     @Test
     fun `speaker who won with a counter claim can only claim that role or report its results`() {
-        val player = RecordingClaimer(Role.MADMAN, "Player")
+        val player = madmanOnSecondDay()
         val context = openContext(listOf(player))
         val urge = CounterClaimSpeakingUrge(player, context, Role.SEER, "", UnimplementedActionMetadata)
 

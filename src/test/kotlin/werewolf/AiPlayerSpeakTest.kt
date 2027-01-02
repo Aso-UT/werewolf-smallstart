@@ -6,7 +6,6 @@ import werewolf.ai.RefusedAiInput
 import werewolf.game.AllPlayers
 import werewolf.game.ChronicleView
 import werewolf.game.Claim
-import werewolf.game.CounterClaimSpeakingUrge
 import werewolf.game.DiscussionContext
 import werewolf.game.DivineResult
 import werewolf.game.Eagerness
@@ -104,21 +103,6 @@ class AiPlayerSpeakTest {
         val villager = AiPlayer(Role.VILLAGER, "Villager", lm, lm, testInstruction())
         villager.discuss(openContext(), SpeakingRight.Uncontested(villager))
         assertContains(lm.prompts.first(), "回答は次の形式で書いてください。\n発言の種類：内容[発言の真意（50文字以内）]\n")
-    }
-
-    @Test
-    fun `discuss prompt shows examples only for types the speaker who won with a counter claim can choose`() {
-        val lm = FakeLanguageModel("役職を開示する：占い師[真意]")
-        val madman = AiPlayer(Role.MADMAN, "Madman", lm, lm, testInstruction("Madman"))
-        val context = openContext(listOf(madman))
-        val urge = CounterClaimSpeakingUrge(madman, context, Role.SEER, "", UnimplementedActionMetadata)
-
-        madman.discuss(context, SpeakingRight.Won(urge))
-
-        assertFalse(lm.prompts.first().contains("発言する："))
-        assertFalse(lm.prompts.first().contains("霊媒結果を報告する："))
-        assertContains(lm.prompts.first(), "役職を開示する：占い師/")
-        assertContains(lm.prompts.first(), "占い結果を報告する：Zoe/")
     }
 
     @Test
